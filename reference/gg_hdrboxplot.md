@@ -19,6 +19,7 @@ gg_hdrboxplot(
   show_anomalies = TRUE,
   alpha = NULL,
   jitter = TRUE,
+  distribution = NULL,
   ...
 )
 ```
@@ -70,10 +71,22 @@ gg_hdrboxplot(
   A logical value indicating if the points should be vertically jittered
   for the 1d box plots to reduce overplotting.
 
+- distribution:
+
+  Optionally, a distributional object of length 1 (e.g., from
+  [`dist_normal`](https://pkg.mitchelloharawild.com/distributional/reference/dist_normal.html)
+  or
+  [`dist_multivariate_normal`](https://pkg.mitchelloharawild.com/distributional/reference/dist_multivariate_normal.html))
+  with the same dimension as the plotted data, used to compute the HDRs
+  in place of a kernel density estimate. If `NULL` (the default), the
+  distribution is estimated from the data using
+  [`dist_kde`](https://pkg.robjhyndman.com/weird/reference/dist_kde.md).
+
 - ...:
 
   Other arguments passed to
   [`dist_kde`](https://pkg.robjhyndman.com/weird/reference/dist_kde.md).
+  Ignored if `distribution` is supplied.
 
 ## Value
 
@@ -84,6 +97,13 @@ A ggplot object showing an HDR plot or scatterplot of the data.
 The original HDR boxplot proposed by Hyndman (1996), can be produced
 with `show_anomalies = FALSE`, `jitter = FALSE`, `alpha = 1`, and all
 other arguments set to their defaults.
+
+By default, the HDRs are computed from a kernel density estimate of the
+data. Alternatively, a known or previously estimated distribution can be
+supplied via `distribution`, in which case the HDRs are computed from
+that distribution, and the observations are compared against it.
+Surprisal probabilities are then computed without leave-one-out
+adjustment.
 
 ## References
 
@@ -115,4 +135,7 @@ cricket_batting |>
 
 oldfaithful |>
   gg_hdrboxplot(duration, waiting, show_points = TRUE)
+
+# Using a specified distribution rather than a kernel density estimate
+gg_hdrboxplot(df, x, distribution = dist_normal(2.5, 2.7))
 ```

@@ -2,6 +2,11 @@
 
 ## weird (development version)
 
+- [`gg_hdrboxplot()`](https://pkg.robjhyndman.com/weird/reference/gg_hdrboxplot.md)
+  gains a `distribution` argument, allowing the HDRs to be computed from
+  a specified distribution rather than a kernel density estimate of the
+  data.
+
 ## weird 3.2.0
 
 CRAN release: 2026-11-20

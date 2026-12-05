@@ -65,6 +65,7 @@ less than 0.005 are optionally shown in black.</p>
 <span>  show_anomalies <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  jitter <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  distribution <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -115,8 +116,18 @@ Defaults to min(1, 500/n), where n is the number of observations plotted.</p></d
 for the 1d box plots to reduce overplotting.</p></dd>
 
 
+<dt id="arg-distribution">distribution<a class="anchor" aria-label="anchor" href="#arg-distribution"></a></dt>
+<dd><p>Optionally, a distributional object of length 1 (e.g.,
+from <code><a href="https://pkg.mitchelloharawild.com/distributional/reference/dist_normal.html" class="external-link">dist_normal</a></code> or
+<code><a href="https://pkg.mitchelloharawild.com/distributional/reference/dist_multivariate_normal.html" class="external-link">dist_multivariate_normal</a></code>) with the same
+dimension as the plotted data, used to compute the HDRs in place of a
+kernel density estimate. If <code>NULL</code> (the default), the distribution is
+estimated from the data using <code><a href="dist_kde.html">dist_kde</a></code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Other arguments passed to <code><a href="dist_kde.html">dist_kde</a></code>.</p></dd>
+<dd><p>Other arguments passed to <code><a href="dist_kde.html">dist_kde</a></code>. Ignored if
+<code>distribution</code> is supplied.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -128,6 +139,11 @@ for the 1d box plots to reduce overplotting.</p></dd>
     <p>The original HDR boxplot proposed by Hyndman (1996), can be produced
 with <code>show_anomalies = FALSE</code>, <code>jitter = FALSE</code>, <code>alpha = 1</code>, and all other
 arguments set to their defaults.</p>
+<p>By default, the HDRs are computed from a kernel density estimate of the
+data. Alternatively, a known or previously estimated distribution can be
+supplied via <code>distribution</code>, in which case the HDRs are computed from that
+distribution, and the observations are compared against it. Surprisal
+probabilities are then computed without leave-one-out adjustment.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -157,6 +173,9 @@ arguments set to their defaults.</p>
 <span class="r-in"><span><span class="va">oldfaithful</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">gg_hdrboxplot</span><span class="op">(</span><span class="va">duration</span>, <span class="va">waiting</span>, show_points <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="gg_hdrboxplot-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># Using a specified distribution rather than a kernel density estimate</span></span></span>
+<span class="r-in"><span><span class="fu">gg_hdrboxplot</span><span class="op">(</span><span class="va">df</span>, <span class="va">x</span>, distribution <span class="op">=</span> <span class="fu">dist_normal</span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">2.7</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="gg_hdrboxplot-4.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
