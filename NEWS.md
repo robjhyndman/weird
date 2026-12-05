@@ -1,5 +1,7 @@
 # weird (development version)
 
+- `gg_hdrboxplot()` gains a `distribution` argument, allowing the HDRs to be computed from a specified distribution rather than a kernel density estimate of the data.
+
 # weird 3.2.0
 
 ## Breaking changes

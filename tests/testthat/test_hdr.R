@@ -287,3 +287,35 @@ test_that("gg_hdrboxplot 2d works with oldfaithful", {
   p <- oldfaithful |> gg_hdrboxplot(duration, waiting)
   expect_s3_class(p, "ggplot")
 })
+
+test_that("gg_hdrboxplot uses a specified 1d distribution", {
+  df <- data.frame(x = c(seq(-2, 2, by = 0.1), 6))
+  p <- gg_hdrboxplot(df, x, distribution = distributional::dist_normal())
+  rects <- ggplot2::layer_data(p, 1)
+  expect_equal(c(rects$xmin, rects$xmax), qnorm(c(0.005, 0.995)))
+  points <- lapply(seq_along(p$layers), \(i) ggplot2::layer_data(p, i)$x)
+  expect_contains(unlist(points), 6)
+})
+
+test_that("gg_hdrboxplot uses a specified 2d distribution", {
+  of <- oldfaithful[c("duration", "waiting")]
+  dist <- distributional::dist_multivariate_normal(
+    mu = list(colMeans(of)),
+    sigma = list(cov(of))
+  )
+  p <- gg_hdrboxplot(oldfaithful, duration, waiting, distribution = dist)
+  expect_s3_class(p, "ggplot")
+  expect_equal(p$labels$x, "duration")
+  expect_equal(p$labels$y, "waiting")
+})
+
+test_that("gg_hdrboxplot errors for an invalid distribution", {
+  expect_snapshot(
+    gg_hdrboxplot(df_1d, x, distribution = c(dist_normal(), dist_normal())),
+    error = TRUE
+  )
+  expect_snapshot(
+    gg_hdrboxplot(df_2d, x, y, distribution = dist_normal()),
+    error = TRUE
+  )
+})

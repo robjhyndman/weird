@@ -14,6 +14,7 @@ gg_hdrboxplot(
   show_anomalies = TRUE,
   alpha = NULL,
   jitter = TRUE,
+  distribution = NULL,
   ...
 )
 }
@@ -42,7 +43,15 @@ Defaults to min(1, 500/n), where n is the number of observations plotted.}
 \item{jitter}{A logical value indicating if the points should be vertically jittered
 for the 1d box plots to reduce overplotting.}
 
-\item{...}{Other arguments passed to \code{\link{dist_kde}}.}
+\item{distribution}{Optionally, a distributional object of length 1 (e.g.,
+from \code{\link[distributional]{dist_normal}} or
+\code{\link[distributional]{dist_multivariate_normal}}) with the same
+dimension as the plotted data, used to compute the HDRs in place of a
+kernel density estimate. If \code{NULL} (the default), the distribution is
+estimated from the data using \code{\link{dist_kde}}.}
+
+\item{...}{Other arguments passed to \code{\link{dist_kde}}. Ignored if
+\code{distribution} is supplied.}
 }
 \value{
 A ggplot object showing an HDR plot or scatterplot of the data.
@@ -58,6 +67,12 @@ less than 0.005 are optionally shown in black.
 The original HDR boxplot proposed by Hyndman (1996), can be produced
 with \code{show_anomalies = FALSE}, \code{jitter = FALSE}, \code{alpha = 1}, and all other
 arguments set to their defaults.
+
+By default, the HDRs are computed from a kernel density estimate of the
+data. Alternatively, a known or previously estimated distribution can be
+supplied via \code{distribution}, in which case the HDRs are computed from that
+distribution, and the observations are compared against it. Surprisal
+probabilities are then computed without leave-one-out adjustment.
 }
 \examples{
 df <- data.frame(x = c(rnorm(1000), rnorm(1000, 5, 1), 10))
@@ -67,6 +82,8 @@ cricket_batting |>
   gg_hdrboxplot(Average)
 oldfaithful |>
   gg_hdrboxplot(duration, waiting, show_points = TRUE)
+# Using a specified distribution rather than a kernel density estimate
+gg_hdrboxplot(df, x, distribution = dist_normal(2.5, 2.7))
 }
 \references{
 Hyndman, R J (1996) Computing and Graphing Highest Density Regions,

@@ -22,3 +22,19 @@
       Error in `hdr_regions()`:
       ! object must be a dist_kde object
 
+# gg_hdrboxplot errors for an invalid distribution
+
+    Code
+      gg_hdrboxplot(df_1d, x, distribution = c(dist_normal(), dist_normal()))
+    Condition
+      Error in `check_hdrboxplot_distribution()`:
+      ! distribution must be a distributional object of length 1
+
+---
+
+    Code
+      gg_hdrboxplot(df_2d, x, y, distribution = dist_normal())
+    Condition
+      Error in `check_hdrboxplot_distribution()`:
+      ! distribution must have the same dimension as the data (2)
+

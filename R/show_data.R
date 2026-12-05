@@ -1,19 +1,26 @@
 # Function to construct a data frame for plotting purposes
-# The object is a distributional object returned from dist_kde()
+# The object is a distributional object returned from dist_kde(), in which case
+# the observations are taken from the object. Otherwise, `data` must supply
+# the observations (a vector or matrix) for a single distribution.
 
 show_data <- function(
   object,
   prob,
   threshold,
   anomalies = FALSE,
-  den_at_data = NULL
+  den_at_data = NULL,
+  data = NULL
 ) {
   # Names of distributions
   dist_names <- names_dist(object)
   d <- dimension_dist(object)
 
   # Extract data
-  x <- lapply(vctrs::vec_data(object), function(u) u$kde$x)
+  if (is.null(data)) {
+    x <- lapply(vctrs::vec_data(object), function(u) u$kde$x)
+  } else {
+    x <- list(as.matrix(data))
+  }
   names(x) <- dist_names
   if (all(lengths(x) == 0)) {
     stop("No observations found")

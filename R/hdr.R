@@ -7,6 +7,12 @@
 #' @details The original HDR boxplot proposed by Hyndman (1996), can be produced
 #' with `show_anomalies = FALSE`, `jitter = FALSE`, `alpha = 1`, and all other
 #' arguments set to their defaults.
+#'
+#' By default, the HDRs are computed from a kernel density estimate of the
+#' data. Alternatively, a known or previously estimated distribution can be
+#' supplied via `distribution`, in which case the HDRs are computed from that
+#' distribution, and the observations are compared against it. Surprisal
+#' probabilities are then computed without leave-one-out adjustment.
 #' @param data A data frame or matrix containing the data.
 #' @param var1 The name of the first variable to plot (a bare expression).
 #' @param var2 Optionally, the name of the second variable to plot (a bare expression).
@@ -22,7 +28,14 @@
 #' Defaults to min(1, 500/n), where n is the number of observations plotted.
 #' @param jitter A logical value indicating if the points should be vertically jittered
 #' for the 1d box plots to reduce overplotting.
-#' @param ... Other arguments passed to \code{\link{dist_kde}}.
+#' @param distribution Optionally, a distributional object of length 1 (e.g.,
+#' from \code{\link[distributional]{dist_normal}} or
+#' \code{\link[distributional]{dist_multivariate_normal}}) with the same
+#' dimension as the plotted data, used to compute the HDRs in place of a
+#' kernel density estimate. If `NULL` (the default), the distribution is
+#' estimated from the data using \code{\link{dist_kde}}.
+#' @param ... Other arguments passed to \code{\link{dist_kde}}. Ignored if
+#' `distribution` is supplied.
 #' @return A ggplot object showing an HDR plot or scatterplot of the data.
 #' @author Rob J Hyndman
 #' @seealso \code{\link{surprisals}}, \code{\link{hdr_table}}
@@ -38,6 +51,8 @@
 #'   gg_hdrboxplot(Average)
 #' oldfaithful |>
 #'   gg_hdrboxplot(duration, waiting, show_points = TRUE)
+#' # Using a specified distribution rather than a kernel density estimate
+#' gg_hdrboxplot(df, x, distribution = dist_normal(2.5, 2.7))
 #' @export
 gg_hdrboxplot <- function(
   data,
@@ -49,6 +64,7 @@ gg_hdrboxplot <- function(
   show_anomalies = TRUE,
   alpha = NULL,
   jitter = TRUE,
+  distribution = NULL,
   ...
 ) {
   if (missing(var1)) {
@@ -67,7 +83,14 @@ gg_hdrboxplot <- function(
     d <- 2L
     data <- data |> select({{ var1 }}, {{ var2 }})
   }
-  dist <- dist_kde(data[, seq(d)], ...)
+  if (is.null(distribution)) {
+    dist <- dist_kde(data[, seq(d)], ...)
+    obs <- NULL
+  } else {
+    check_hdrboxplot_distribution(distribution, d)
+    dist <- distribution
+    obs <- as.matrix(data[seq(d)])
+  }
   hdr <- dplyr::if_else(show_points, "points", "fill")
   prob <- sort(prob)
 
@@ -76,16 +99,23 @@ gg_hdrboxplot <- function(
 
   # Pre-compute density grid once for use by both hdr_table() and gg_density*,
   # and density at the data points once for use by both make_threshold() and
-  # show_data() (dist is always a single dist_kde distribution here).
+  # show_data() (dist is always a single distribution here).
   df <- density_df(dist)
-  den_at_data <- kde_den_at_data(dist)
-  threshold <- make_threshold(dist, prob, df, den_at_data = den_at_data)
+  if (is.null(obs)) {
+    den_at_data <- kde_den_at_data(dist)
+    threshold <- make_threshold(dist, prob, df, den_at_data = den_at_data)
+  } else {
+    at <- if (d == 1L) c(obs) else obs
+    den_at_data <- unlist(density(dist, at = at))
+    threshold <- make_threshold(dist, prob, df)
+  }
   show_x <- show_data(
     dist,
     prob,
     threshold,
     anomalies = show_anomalies,
-    den_at_data = den_at_data
+    den_at_data = den_at_data,
+    data = obs
   )
   if (NROW(show_x) != NROW(data)) {
     stop("Something has gone wrong here!")
@@ -105,7 +135,8 @@ gg_hdrboxplot <- function(
       alpha = alpha,
       df = df
     ) +
-      ggplot2::guides(fill = "none", color = "none")
+      ggplot2::guides(fill = "none", color = "none") +
+      labs(x = names(data)[1], y = names(data)[2])
   } else {
     gg_density1(
       dist,
@@ -125,6 +156,19 @@ gg_hdrboxplot <- function(
       ggplot2::guides(alpha = "none") +
       ggplot2::scale_y_continuous(breaks = NULL) +
       labs(y = "", x = names(data)[1])
+  }
+}
+
+check_hdrboxplot_distribution <- function(distribution, d) {
+  if (!inherits(distribution, "distribution") || length(distribution) != 1L) {
+    stop("distribution must be a distributional object of length 1")
+  }
+  if (dimension_dist(distribution) != d) {
+    stop(
+      "distribution must have the same dimension as the data (",
+      d,
+      ")"
+    )
   }
 }
 
