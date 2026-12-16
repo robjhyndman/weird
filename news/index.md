@@ -2,6 +2,8 @@
 
 ## weird (development version)
 
+- [`fetch_fashion_mnist()`](https://pkg.robjhyndman.com/weird/reference/fetch_fashion_mnist.md)
+  downloads the 10,000 images in the Fashion-MNIST test set.
 - [`gg_hdrboxplot()`](https://pkg.robjhyndman.com/weird/reference/gg_hdrboxplot.md)
   gains a `distribution` argument, allowing the HDRs to be computed from
   a specified distribution rather than a kernel density estimate of the
