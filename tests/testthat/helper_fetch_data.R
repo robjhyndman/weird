@@ -24,6 +24,12 @@ fashion_mnist_raw <- if (file.exists("../../data-raw/fashion_mnist.rds")) {
   NULL
 }
 
+chewing_gum_raw <- if (file.exists("../../data-raw/chewing_gum.rds")) {
+  readRDS("../../data-raw/chewing_gum.rds")
+} else {
+  NULL
+}
+
 # Create an empty temporary directory that is deleted when the calling test ends
 local_temp_dir <- function(env = parent.frame()) {
   dir <- tempfile()

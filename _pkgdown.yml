@@ -32,6 +32,7 @@ reference:
   - us_senate
   - road_deaths
   - fetch_air_quality
+  - fetch_chewing_gum
   - fetch_fashion_mnist
   - fetch_oz_books
   - fetch_pets2006

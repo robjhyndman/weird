@@ -1,5 +1,6 @@
 # weird (development version)
 
+- `fetch_chewing_gum()` downloads images of chewing gum with and without defects, from the VisA data set.
 - `fetch_fashion_mnist()` downloads the 10,000 images in the Fashion-MNIST test set.
 - `gg_hdrboxplot()` gains a `distribution` argument, allowing the HDRs to be computed from a specified distribution rather than a kernel density estimate of the data.
 
