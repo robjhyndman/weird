@@ -33,6 +33,7 @@ reference:
   - road_deaths
   - fetch_air_quality
   - fetch_chewing_gum
+  - fetch_fashion_dinov2
   - fetch_fashion_mnist
   - fetch_oz_books
   - fetch_pets2006

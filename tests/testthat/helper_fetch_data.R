@@ -24,6 +24,12 @@ fashion_mnist_raw <- if (file.exists("../../data-raw/fashion_mnist.rds")) {
   NULL
 }
 
+fashion_dinov2_raw <- if (file.exists("../../data-raw/fashion_dinov2.rds")) {
+  readRDS("../../data-raw/fashion_dinov2.rds")
+} else {
+  NULL
+}
+
 chewing_gum_raw <- if (file.exists("../../data-raw/chewing_gum.rds")) {
   readRDS("../../data-raw/chewing_gum.rds")
 } else {
