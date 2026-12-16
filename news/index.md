@@ -5,6 +5,8 @@
 - [`fetch_chewing_gum()`](https://pkg.robjhyndman.com/weird/reference/fetch_chewing_gum.md)
   downloads images of chewing gum with and without defects, from the
   VisA data set.
+- [`fetch_fashion_dinov2()`](https://pkg.robjhyndman.com/weird/reference/fetch_fashion_dinov2.md)
+  downloads DINOv2 embeddings of the Fashion-MNIST test images.
 - [`fetch_fashion_mnist()`](https://pkg.robjhyndman.com/weird/reference/fetch_fashion_mnist.md)
   downloads the 10,000 images in the Fashion-MNIST test set.
 - [`gg_hdrboxplot()`](https://pkg.robjhyndman.com/weird/reference/gg_hdrboxplot.md)
