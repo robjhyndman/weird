@@ -33,6 +33,8 @@ Data sets included in the package
 - [`fetch_air_quality()`](https://pkg.robjhyndman.com/weird/reference/fetch_air_quality.md)
   : Air quality data for 12 Beijing monitoring stations from 2013 to
   2017
+- [`fetch_chewing_gum()`](https://pkg.robjhyndman.com/weird/reference/fetch_chewing_gum.md)
+  : Chewing gum images with defects
 - [`fetch_fashion_mnist()`](https://pkg.robjhyndman.com/weird/reference/fetch_fashion_mnist.md)
   : Fashion-MNIST test images
 - [`fetch_oz_books()`](https://pkg.robjhyndman.com/weird/reference/fetch_oz_books.md)
