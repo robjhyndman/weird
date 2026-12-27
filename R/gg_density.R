@@ -202,7 +202,7 @@ gg_density1 <- function(
     object_family <- stats::family(object)
     if ("kde" %in% object_family) {
       # Grab axis label from first kde object in the list
-      names <- vctrs::vec_data(object[object_family == "kde"][1])[[1]]$kde$names
+      names <- dist_data(object[object_family == "kde"][1])[[1]]$kde$names
       if (!is.null(names)) {
         p <- p + labs(x = names[1])
       }
@@ -455,7 +455,7 @@ gg_density2 <- function(
       )
   }
   if (stats::family(object) == "kde") {
-    names <- vctrs::vec_data(object)[[1]]$kde$names
+    names <- dist_data(object)[[1]]$kde$names
     if (!is.null(names)) {
       p <- p + labs(x = names[1], y = names[2])
     }

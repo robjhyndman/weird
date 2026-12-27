@@ -15,10 +15,10 @@ surprisals_from_den <- function(object, den, distribution, loo) {
     n <- NROW(object)
     d <- NCOL(object)
     if (d == 1L) {
-      h <- vctrs::vec_data(distribution)[[1]]$kde$h
+      h <- dist_data(distribution)[[1]]$kde$h
       K0 <- 1 / (h * sqrt(2 * pi))
     } else {
-      H <- vctrs::vec_data(distribution)[[1]]$kde$H
+      H <- dist_data(distribution)[[1]]$kde$H
       K0 <- det(H)^(-1 / 2) * (2 * pi)^(-d / 2)
     }
     scores <- -log(pmax(0, (n * exp(-scores) - K0) / (n - 1)))
@@ -349,7 +349,10 @@ is_symmetric <- function(dist) {
 # which underflows to -Inf in the tails.
 log_density_at <- function(distribution, at) {
   if (length(distribution) == 1L && stats::family(distribution) == "mixture") {
-    mixture <- vctrs::vec_data(distribution)[[1]]
+    mixture <- dist_data(distribution)[[1]]
+    if (inherits(mixture$dist, "distribution")) {
+      mixture$dist <- dist_data(mixture$dist)
+    }
     is_normal <- vapply(
       mixture$dist,
       inherits,

@@ -24,7 +24,7 @@ test_that("density_df", {
   # Multiple bivariate distributions
   df <- c(
     dist_multivariate_normal(mu = list(c(0, 0)), sigma = list(diag(2))),
-    dist_multivariate_normal()
+    dist_multivariate_normal(mu = list(0), sigma = list(matrix(1)))
   ) |>
     density_df()
   expect_equal(dim(df), c(501L + 10201L, 4L))
@@ -38,4 +38,12 @@ test_that("density_df", {
   # Trivariate distribution
   dist <- dist_multivariate_normal(mu = list(rep(0, 3)), sigma = list(diag(3)))
   expect_error(density_df(dist))
+})
+
+test_that("the range of a bivariate normal comes from its parameters", {
+  dist <- dist_multivariate_normal(
+    mu = list(c(1, 2)),
+    sigma = list(diag(c(4, 9)))
+  )
+  expect_equal(unname(mvnorm_range(dist)), rbind(c(-7, -10), c(9, 14)))
 })

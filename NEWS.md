@@ -1,5 +1,6 @@
 # weird (development version)
 
+- `dist_kde()` and the functions that use distributional objects now work with the development version of distributional, where methods are applied to a vector of distributions at once.
 - `fetch_chewing_gum()` downloads images of chewing gum with and without defects, from the VisA data set.
 - `fetch_fashion_dinov2()` downloads DINOv2 embeddings of the Fashion-MNIST test images.
 - `fetch_fashion_mnist()` downloads the 10,000 images in the Fashion-MNIST test set.

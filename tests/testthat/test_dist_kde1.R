@@ -86,3 +86,45 @@ test_that("dist_kde hdr", {
   # The two should be relatively similar
   expect_equal(h, h_small, tolerance = 0.25)
 })
+
+test_that("each distribution in a vector gives the same results as it does alone", {
+  dists <- dist_kde(
+    list(c(0, 1, 3, 7), c(2, 2.5, 4), c(-1, 0, 0.5, 5, 6)),
+    h = 0.8
+  )
+  each <- lapply(seq_along(dists), function(i) dists[i])
+  p <- c(0.1, 0.5, 0.9)
+  at <- c(-1, 0.5, 4, NA)
+  expect_equal(format(dists), vapply(each, format, character(1)))
+  expect_equal(density(dists, at), lapply(each, \(d) density(d, at)[[1]]))
+  expect_equal(
+    distributional::cdf(dists, at),
+    lapply(each, \(d) distributional::cdf(d, at)[[1]])
+  )
+  expect_equal(quantile(dists, p), lapply(each, \(d) quantile(d, p)[[1]]))
+  for (f in list(
+    mean,
+    median,
+    distributional::variance,
+    distributional::skewness,
+    distributional::kurtosis
+  )) {
+    expect_equal(f(dists), vapply(each, f, numeric(1)))
+  }
+  hdrs <- distributional::hdr(dists, 90)
+  for (i in seq_along(each)) {
+    expect_equal(hdrs[i], distributional::hdr(each[[i]], 90))
+  }
+  samples <- distributional::generate(dists, 5)
+  expect_equal(lengths(samples), rep(5L, 3))
+})
+
+test_that("dist_kde can be combined with other distributions", {
+  kde <- dist_kde(c(1, 2, 4), h = 1)
+  dists <- c(distributional::dist_normal(), kde)
+  expect_equal(format(dists), c("N(0, 1)", "kde[1d, h=1]"))
+  expect_equal(density(dists, 1)[2], density(kde, 1))
+  expect_equal(mean(dists), c(0, 7 / 3))
+  expect_null(dist_data(dists)[[1]]$kde)
+  expect_equal(c(dist_data(dists)[[2]]$kde$x), c(1, 2, 4))
+})

@@ -111,7 +111,7 @@ test_that("hdr_table 2d threshold matches data-point quantile (n >= 200)", {
   dist <- dist_kde(cbind(rnorm(300), rnorm(300)))
   prob <- c(0.5, 0.9, 0.99)
   result <- hdr_table(dist, prob = prob)
-  den_at_data <- density(dist, at = vctrs::vec_data(dist)[[1]]$kde$x)[[1]]
+  den_at_data <- density(dist, at = dist_data(dist)[[1]]$kde$x)[[1]]
   expected <- vapply(
     prob,
     \(p) stats::quantile(den_at_data, probs = 1 - p, type = 8, names = FALSE),
@@ -143,7 +143,7 @@ test_that("hdr_table 1d and 2d use the same falpha definition", {
   dist <- dist_kde(rnorm(300))
   p <- 0.95
   result <- hdr_table(dist, prob = p)
-  den_at_data <- density(dist, at = vctrs::vec_data(dist)[[1]]$kde$x)[[1]]
+  den_at_data <- density(dist, at = dist_data(dist)[[1]]$kde$x)[[1]]
   expected <- stats::quantile(
     den_at_data,
     probs = 1 - p,

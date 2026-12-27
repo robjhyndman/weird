@@ -17,7 +17,7 @@ show_data <- function(
 
   # Extract data
   if (is.null(data)) {
-    x <- lapply(vctrs::vec_data(object), function(u) u$kde$x)
+    x <- lapply(dist_data(object), function(u) u$kde$x)
   } else {
     x <- list(as.matrix(data))
   }

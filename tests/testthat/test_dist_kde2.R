@@ -4,14 +4,18 @@ test_that("dist_kde2", {
   x <- rnorm(200)
   y <- c(rnorm(100), rnorm(100, 5))
   dist <- dist_kde(cbind(x, y))
-  H <- as.matrix(distributional::parameters(dist))
+  H <- dist_data(dist)[[1]]$kde$H
   # Mean
   expect_identical(mean(dist), matrix(c(x = mean(x), y = mean(y)), nrow = 1))
   # Median
   expect_error(median(dist))
   # Variance
+  covariance <- distributional::covariance(dist)
+  if (is.list(covariance)) {
+    covariance <- covariance[[1]]
+  }
   expect_identical(
-    distributional::covariance(dist),
+    covariance,
     (199 / 200) * cov(cbind(x, y)) + H
   )
   # Density

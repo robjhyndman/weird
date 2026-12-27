@@ -299,7 +299,7 @@ hdr_intervals_kde <- function(object, prob, n = 4096, den_at_data = NULL) {
 
 # Density at the data points used to fit a single KDE distribution.
 kde_den_at_data <- function(object) {
-  x <- vctrs::vec_data(object)[[1]]$kde$x
+  x <- dist_data(object)[[1]]$kde$x
   unlist(density(object, at = x))
 }
 
@@ -421,7 +421,7 @@ hdr_colname <- function(prob) {
 }
 
 hdr_regions_1d <- function(object, prob) {
-  kde <- vctrs::vec_data(object)[[1]]$kde
+  kde <- dist_data(object)[[1]]$kde
   x <- as.vector(kde$x)
   xname <- colnames(kde$x)
   xname <- if (is.null(xname)) "x" else xname[1]
@@ -441,7 +441,7 @@ hdr_regions_1d <- function(object, prob) {
 }
 
 hdr_regions_2d <- function(object, prob) {
-  kde <- vctrs::vec_data(object)[[1]]$kde
+  kde <- dist_data(object)[[1]]$kde
   xy <- kde$x
   varnames <- colnames(xy)
   if (is.null(varnames)) {

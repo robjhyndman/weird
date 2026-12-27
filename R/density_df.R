@@ -90,7 +90,7 @@ find_grid_1d <- function(object, ngrid = 501L, type = NULL) {
   # If KDE, make sure range covers the sample used to estimate it
   kde_x <- unlist(lapply(object, function(o) {
     if ("kde" %in% stats::family(o)) {
-      unlist(lapply(vctrs::vec_data(o), function(u) u$kde$x))
+      unlist(lapply(dist_data(o), function(u) u$kde$x))
     }
   }))
   if (length(kde_x) > 0) {
@@ -163,7 +163,7 @@ make_density_df_2d <- function(
   fam <- stats::family(object)
   if (is.null(grid)) {
     if ("kde" %in% fam) {
-      kde <- vctrs::vec_data(object)[[1]]$kde
+      kde <- dist_data(object)[[1]]$kde
       grid <- expand.grid(
         x = kde$eval.points[[1]],
         y = kde$eval.points[[2]]
@@ -216,7 +216,7 @@ bivariate_range <- function(
 # Bounds are mu +/- 4 * sd on each marginal. 4 sigma covers ~99.994% of
 # marginal mass, well outside the widest HDR coverage typically plotted.
 mvnorm_range <- function(object) {
-  d_data <- vctrs::vec_data(object)[[1]]
+  d_data <- dist_data(object)[[1]]
   mu <- d_data$mu
   sigma <- d_data$sigma
   if (!is.numeric(mu) || length(mu) != 2L) {
@@ -233,6 +233,22 @@ mvnorm_range <- function(object) {
 }
 
 # ---- Distribution introspection helpers ----------------------------------
+# The data in a distributional object, as a list with one element for each
+# distribution, containing its parameters. Up to version 0.9.0, this is how
+# distributional stores them. Later versions store all distributions of the same
+# family together, in the "x" attribute, where each parameter is a vector.
+dist_data <- function(object) {
+  if (!inherits(object, "vecvec::vecvec")) {
+    return(vctrs::vec_data(object))
+  }
+  lapply(seq_along(object), function(i) {
+    record <- attr(object[i], "x")[[1]]
+    fields <- vctrs::fields(record)
+    data <- lapply(fields, function(f) vctrs::field(record, f)[[1]])
+    structure(data, names = fields, class = class(record)[1])
+  })
+}
+
 # dist_info returns dimension and type for a single distributional object
 dist_info <- function(object) {
   rand <- unlist(distributional::generate(object[1], times = 1))

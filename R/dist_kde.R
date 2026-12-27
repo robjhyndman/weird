@@ -84,67 +84,63 @@ dist_kde <- function(
   distributional::new_dist(kde = density, class = "dist_kde")
 }
 
+# The methods below are called in two ways. Up to version 0.9.0, distributional
+# calls a method once for each distribution, where `x$kde` is a single `ks::kde`
+# object, and the other argument contains all the points. Later versions call it
+# once for all distributions, where `x$kde` is a list of `ks::kde` objects, each
+# paired with one value (or row) of the other argument.
+
+is_single_kde <- function(x) {
+  inherits(x$kde, "kde")
+}
+
+# Apply f(kde) to every estimate. `combine` is used for a list of results
+kde_map <- function(x, f, combine = unlist) {
+  if (is_single_kde(x)) f(x$kde) else combine(lapply(x$kde, f))
+}
+
+# Apply f(kde, arg), which gives one number for each value (or row) of `arg`.
+# The same estimate is repeated for each point, so f is called once for each run
+# of identical estimates
+kde_map_points <- function(x, arg, f) {
+  if (is_single_kde(x)) {
+    return(f(x$kde, arg))
+  }
+  n <- length(x$kde)
+  arg <- vctrs::vec_recycle(arg, n)
+  same <- vapply(
+    seq_len(n)[-1],
+    function(i) identical(x$kde[[i]], x$kde[[i - 1]]),
+    logical(1L)
+  )
+  run <- cumsum(c(TRUE, !same))[seq_len(n)]
+  out <- lapply(unname(split(seq_len(n), run)), function(i) {
+    f(x$kde[[i[1]]], vctrs::vec_slice(arg, i))
+  })
+  as.numeric(unlist(out))
+}
+
 #' @export
 format.dist_kde <- function(x, ...) {
-  d <- vapply(
-    x,
-    function(u) {
-      NCOL(u$x)
-    },
-    integer(1L)
-  )
-  ngrid <- vapply(
-    x,
-    function(u) {
-      length(u$eval.points)
-    },
-    integer(1L)
-  )
-  if (d == 1) {
-    # Find bandwidth and convert to string
-    h <- vapply(
-      x,
-      function(u) {
-        u$h
-      },
-      numeric(1L)
-    )
-    sprintf("kde[%sd, h=%.2g]", d, h)
-  } else {
-    # Create matrix as string
-    H <- c(vapply(
-      x,
-      function(u) {
-        u$H
-      },
-      numeric(d * d)
-    ))
-    Hstring <- "{"
-    for (i in seq(d)) {
-      Hstring <- paste0(
-        Hstring,
-        "(",
-        paste0(
-          sprintf("%.2g", H[(i - 1) * d + seq(d)]),
-          sep = "",
-          collapse = ", "
-        ),
-        ")'"
-      )
-      if (i < d) {
-        Hstring <- paste0(Hstring, ", ")
-      }
+  kde_map(x, function(kde) {
+    d <- NCOL(kde$x)
+    if (d == 1) {
+      return(sprintf("kde[1d, h=%.2g]", kde$h))
     }
-    Hstring <- paste0(Hstring, "}")
-    sprintf("kde[%sd, H=%s]", d, Hstring)
-  }
+    rows <- apply(kde$H, 1, function(u) toString(sprintf("%.2g", u)))
+    sprintf("kde[%sd, H={%s}]", d, toString(paste0("(", rows, ")'")))
+  })
 }
 
 #' @export
 density.dist_kde <- function(x, at, ..., na.rm = TRUE) {
-  d <- NCOL(x$kde$x)
+  kde_map_points(x, at, kde_density)
+}
+
+kde_density <- function(kde, at) {
+  d <- NCOL(kde$x)
   if (d == 1) {
-    den <- stats::approx(x$kde$eval.points, x$kde$estimate, xout = at)$y
+    den <- stats::approx(kde$eval.points, kde$estimate, xout = at)$y
   } else {
     # Turn at into a matrix
     if (is.list(at)) {
@@ -155,20 +151,20 @@ density.dist_kde <- function(x, at, ..., na.rm = TRUE) {
     # Bivariate interpolation
     if (d == 2L) {
       den <- bilinear_interpolation(
-        x = x$kde$eval.points[[1]],
-        y = x$kde$eval.points[[2]],
-        z = x$kde$estimate,
+        x = kde$eval.points[[1]],
+        y = kde$eval.points[[2]],
+        z = kde$estimate,
         x0 = at[, 1],
         y0 = at[, 2]
       )
     } else {
       # Use nearest neighbours for d >= 3
       idx <- RANN::nn2(
-        data = expand.grid(x$kde$eval.points),
+        data = expand.grid(kde$eval.points),
         query = at,
         k = 1L
       )$nn.idx
-      den <- as.vector(x$kde$estimate)[idx]
+      den <- as.vector(kde$estimate)[idx]
     }
   }
   # Separate genuine missing from unable to be computed
@@ -183,31 +179,40 @@ log_density.dist_kde <- function(x, at, ..., na.rm = TRUE) {
 }
 
 #' @exportS3Method distributional::cdf
-cdf.dist_kde <- function(x, q, ..., na.rm = TRUE) {
-  # Apply independently over margins
-  if (NCOL(x$kde$x) > 1) {
-    stop("Multivariate kde cdf not implemented")
-  }
-  # Integrate density
-  CDF <- cumintegral(x$kde$eval.points, x$kde$estimate)
-  stats::approx(
-    CDF$x,
-    CDF$y,
-    xout = q,
-    yleft = 0,
-    yright = 1,
-    ...,
-    na.rm = na.rm
-  )$y
+cdf.dist_kde <- function(x, q, ..., tail = "lower", na.rm = TRUE) {
+  p <- kde_map_points(x, q, function(kde, q) {
+    # Apply independently over margins
+    if (NCOL(kde$x) > 1) {
+      stop("Multivariate kde cdf not implemented")
+    }
+    # Integrate density
+    CDF <- cumintegral(kde$eval.points, kde$estimate)
+    stats::approx(
+      CDF$x,
+      CDF$y,
+      xout = q,
+      yleft = 0,
+      yright = 1,
+      na.rm = na.rm
+    )$y
+  })
+  if (tail == "upper") 1 - p else p
 }
 
 #' @export
-quantile.dist_kde <- function(x, p, ..., na.rm = TRUE) {
-  if (NCOL(x$kde$x) > 1) {
+quantile.dist_kde <- function(x, p, ..., tail = "lower", na.rm = TRUE) {
+  if (tail == "upper") {
+    p <- 1 - p
+  }
+  kde_map_points(x, p, function(kde, p) kde_quantile(kde, p, na.rm = na.rm))
+}
+
+kde_quantile <- function(kde, p, na.rm = TRUE) {
+  if (NCOL(kde$x) > 1) {
     stop("Multivariate kde quantiles not implemented")
   }
   # Compute CDF at density ordinates
-  CDF <- cumintegral(x$kde$eval.points, x$kde$estimate)
+  CDF <- cumintegral(kde$eval.points, kde$estimate)
   stats::approx(
     CDF$y,
     CDF$x,
@@ -215,30 +220,45 @@ quantile.dist_kde <- function(x, p, ..., na.rm = TRUE) {
     yleft = min(CDF$x),
     yright = max(CDF$x),
     ties = mean,
-    ...,
     na.rm = na.rm
   )$y
 }
 
 #' @exportS3Method distributional::generate
 generate.dist_kde <- function(x, times, ...) {
-  d <- NCOL(x$kde$x)
-  i <- sample(NROW(x$kde$x), size = times, replace = TRUE)
-  if (d == 1) {
-    x$kde$x[i] + stats::rnorm(times, sd = x$kde$h)
+  if (is_single_kde(x)) {
+    kde_generate(x$kde, times)
   } else {
-    U <- chol(x$kde$H)
-    x$kde$x[i, ] + matrix(stats::rnorm(d * times), nrow = times) %*% U
+    unname(Map(kde_generate, x$kde, times))
+  }
+}
+
+kde_generate <- function(kde, times) {
+  d <- NCOL(kde$x)
+  i <- sample(NROW(kde$x), size = times, replace = TRUE)
+  if (d == 1) {
+    kde$x[i] + stats::rnorm(times, sd = kde$h)
+  } else {
+    U <- chol(kde$H)
+    kde$x[i, ] + matrix(stats::rnorm(d * times), nrow = times) %*% U
   }
 }
 
 #' @export
 mean.dist_kde <- function(x, ...) {
-  if (NCOL(x$kde$x) > 1) {
-    matrix(apply(x$kde$x, 2, mean, ...), ncol = NCOL(x$kde$x))
-  } else {
-    mean(x$kde$x, ...)
-  }
+  kde_map(
+    x,
+    function(kde) {
+      if (NCOL(kde$x) > 1) {
+        matrix(apply(kde$x, 2, mean, ...), ncol = NCOL(kde$x))
+      } else {
+        mean(kde$x, ...)
+      }
+    },
+    combine = function(means) {
+      if (is.matrix(means[[1]])) do.call(rbind, means) else unlist(means)
+    }
+  )
 }
 
 #' @exportS3Method stats::median
@@ -248,33 +268,45 @@ median.dist_kde <- function(x, na.rm = FALSE, ...) {
 
 #' @exportS3Method distributional::covariance
 covariance.dist_kde <- function(x, ...) {
-  n <- NROW(x$kde$x)
-  if (NCOL(x$kde$x) > 1) {
-    (n - 1) / n * stats::cov(x$kde$x) + x$kde$H
+  kde_map(
+    x,
+    function(kde) kde_covariance(kde, ...),
+    combine = function(covariances) {
+      if (is.matrix(covariances[[1]])) covariances else unlist(covariances)
+    }
+  )
+}
+
+kde_covariance <- function(kde, ...) {
+  n <- NROW(kde$x)
+  if (NCOL(kde$x) > 1) {
+    (n - 1) / n * stats::cov(kde$x) + kde$H
   } else {
-    (n - 1) / n * stats::var(x$kde$x, ...) + x$kde$h^2
+    (n - 1) / n * stats::var(kde$x, ...) + kde$h^2
   }
 }
 
 #' @exportS3Method distributional::skewness
 skewness.dist_kde <- function(x, ..., na.rm = FALSE) {
-  if (NCOL(x$kde$x) > 1) {
-    stop("Multivariate kde skewness is not yet implemented")
-  } else {
-    mean((x$kde$x - mean(x$kde$x))^3) / distributional::variance(x)^1.5
-  }
+  kde_map(x, function(kde) {
+    if (NCOL(kde$x) > 1) {
+      stop("Multivariate kde skewness is not yet implemented")
+    }
+    mean((kde$x - mean(kde$x))^3) / kde_covariance(kde)^1.5
+  })
 }
 
 #' @exportS3Method distributional::kurtosis
 # Excess kurtosis for consistency with distributional package
 kurtosis.dist_kde <- function(x, ..., na.rm = FALSE) {
-  if (NCOL(x$kde$x) > 1) {
-    stop("Multivariate kde kurtosis is not yet implemented")
-  } else {
-    h <- x$kde$h
-    v <- distributional::variance(x)
-    (mean((x$kde$x - mean(x$kde$x))^4) + 6 * h^2 * v - 3 * h^4) / v^2 - 3
-  }
+  kde_map(x, function(kde) {
+    if (NCOL(kde$x) > 1) {
+      stop("Multivariate kde kurtosis is not yet implemented")
+    }
+    h <- kde$h
+    v <- kde_covariance(kde)
+    (mean((kde$x - mean(kde$x))^4) + 6 * h^2 * v - 3 * h^4) / v^2 - 3
+  })
 }
 
 # hdr.dist_kde is a modification of distributional:::hdr.dist_default,
@@ -283,18 +315,25 @@ kurtosis.dist_kde <- function(x, ..., na.rm = FALSE) {
 # This avoids the problem of having surprisal anomalies that are inconsistent with the HDR.
 
 #' @exportS3Method distributional::hdr
-hdr.dist_kde <- function(object, size, n = 4096) {
-  dist_y <- density(object, at = object$kde$x)
-  falpha <- quantile(dist_y, probs = 1 - size / 100, type = 8)
-  x <- quantile(object, seq(0.5 / n, 1 - 0.5 / n, length.out = n))
-  y <- density(object, at = x)
-  hdr <- crossing_alpha(falpha, x, y)
-  lower_hdr <- seq_along(hdr) %% 2 == 1
+hdr.dist_kde <- function(object, size, n = 4096, ...) {
+  kde <- if (is_single_kde(object)) list(object$kde) else object$kde
+  size <- vctrs::vec_recycle(size, length(kde))
+  ends <- Map(function(kde, size) kde_hdr(kde, size, n), kde, size)
   distributional::new_hdr(
-    lower = list(hdr[lower_hdr]),
-    upper = list(hdr[!lower_hdr]),
+    lower = unname(lapply(ends, `[[`, "lower")),
+    upper = unname(lapply(ends, `[[`, "upper")),
     size = size
   )
+}
+
+kde_hdr <- function(kde, size, n) {
+  dist_y <- kde_density(kde, kde$x)
+  falpha <- quantile(dist_y, probs = 1 - size / 100, type = 8)
+  x <- kde_quantile(kde, seq(0.5 / n, 1 - 0.5 / n, length.out = n))
+  y <- kde_density(kde, x)
+  hdr <- crossing_alpha(falpha, x, y)
+  lower_hdr <- seq_along(hdr) %% 2 == 1
+  list(lower = hdr[lower_hdr], upper = hdr[!lower_hdr])
 }
 
 crossing_alpha <- function(alpha, x, y) {
@@ -318,10 +357,12 @@ crossing_alpha <- function(alpha, x, y) {
 
 #' @exportS3Method distributional::parameters
 parameters.dist_kde <- function(x, ...) {
-  if (NCOL(x$kde$x) > 1) {
-    list(H = x$kde$H)
+  if (is_single_kde(x)) {
+    if (NCOL(x$kde$x) > 1) list(H = x$kde$H) else list(h = x$kde$h)
+  } else if (NCOL(x$kde[[1]]$x) > 1) {
+    vctrs::new_data_frame(list(H = lapply(x$kde, `[[`, "H")))
   } else {
-    list(h = x$kde$h)
+    vctrs::new_data_frame(list(h = kde_map(x, function(kde) kde$h)))
   }
 }
 
