@@ -62,12 +62,12 @@ dist_kde(oldfaithful$duration) |> hdr_table(0.95)
 #> # A tibble: 2 × 5
 #>   distribution    prob lower upper density
 #>   <chr>          <dbl> <dbl> <dbl>   <dbl>
-#> 1 kde[1d, h=5.1]  0.95  99.7  135. 0.00117
-#> 2 kde[1d, h=5.1]  0.95 190    289. 0.00117
+#> 1 kde[1d, h=5.1]  0.95  98.5  134. 0.00110
+#> 2 kde[1d, h=5.1]  0.95 187.   289. 0.00110
 # Bivariate HDRs
 dist_kde(oldfaithful[, c("duration", "waiting")]) |> hdr_table(0.90)
 #> # A tibble: 1 × 3
 #>   distribution                                      prob    density
 #>   <chr>                                            <dbl>      <dbl>
-#> 1 kde[2d, H={(37, 2.9e+02)', (2.9e+02, 1.6e+04)'}]   0.9 0.00000108
+#> 1 kde[2d, H={(37, 2.9e+02)', (2.9e+02, 1.6e+04)'}]   0.9 0.00000107
 ```

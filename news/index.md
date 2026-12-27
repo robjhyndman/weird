@@ -2,6 +2,10 @@
 
 ## weird (development version)
 
+- [`dist_kde()`](https://pkg.robjhyndman.com/weird/reference/dist_kde.md)
+  and the functions that use distributional objects now work with the
+  development version of distributional, where methods are applied to a
+  vector of distributions at once.
 - [`fetch_chewing_gum()`](https://pkg.robjhyndman.com/weird/reference/fetch_chewing_gum.md)
   downloads images of chewing gum with and without defects, from the
   VisA data set.
